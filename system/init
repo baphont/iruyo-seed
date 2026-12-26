@@ -1,0 +1,43 @@
+#!/bin/sh
+export PATH=/bin:/usr/bin LANG=C.UTF-8 TZ=CST-8 HOME=/tmp
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t sysfs sysfs /sys
+mount -t proc proc /proc
+mount -t tmpfs -o nosuid,nodev tmpfs /tmp
+mkdir -p /dev/pts /dev/shm /tmp/seed /run /var/seed
+mount -t devpts devpts /dev/pts
+mount -t tmpfs -o nosuid,nodev tmpfs /dev/shm
+chmod 1777 /tmp /dev/shm
+chmod 700 /var/seed
+for m in hid hid-generic usbhid psmouse e1000; do insmod /modules/$m.ko;done
+ip link set lo up
+if [ -e /sys/class/net/eth0 ];then
+ ip link set eth0 up
+ ip addr add 10.0.2.15/24 dev eth0
+ ip route add default via 10.0.2.2
+ echo 'nameserver 10.0.2.3' >/etc/resolv.conf
+fi
+export PATH=/usr/bin:/bin SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+if [ "$(cat /sys/class/block/vda/serial)" = SEED-OS02 ] && [ "$(cat /sys/class/block/vdb/serial)" = SEED-DATA02 ] && mount -t ext4 -o nodev,nosuid,noexec /dev/vdb /var/seed;then
+ chmod 711 /var/seed
+ mkdir -p /var/seed/account /var/seed/jobs
+ chmod 700 /var/seed/account /var/seed/jobs
+ mkdir -p /var/seed/account/.codex
+ chmod 700 /var/seed/account/.codex
+ chown 1001:1001 /var/seed/account /var/seed/account/.codex
+ chmod 600 /dev/vda /dev/vdb
+ chown 1000:1000 /dev/fb0
+ if [ "$(cat /system/edition)" = local ];then
+   mkdir /models
+   [ "$(cat /sys/class/block/vdc/serial)" = SEED-MODELS ] && mount -t ext4 -o ro,noload,nodev,noexec,nosuid /dev/vdc /models || poweroff -f
+ fi
+ /usr/bin/python3 -EBsu /system/manager.py
+ sync
+ umount /var/seed && echo DATA_UNMOUNTED
+else
+ echo 'DISKS_NOT_READY'
+fi
+sync
+echo POWER_OFF
+poweroff -f

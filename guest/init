@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+export SEED_SESSION=1
+exec /usr/bin/python3 -IBu supervisor.py "$@"

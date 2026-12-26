@@ -1,0 +1,26 @@
+{
+  "edits": [
+    {
+      "path": "init",
+      "before": "export SEED_SESSION=1",
+      "after": "printf '%s' 'SEED-02' > /tmp/seed-channel\nexport SEED_SESSION=1"
+    },
+    {
+      "path": "services.py",
+      "before": "    ram={r.split(':')[0]:int(r.split()[1])//1024 for r in mem if r.startswith(('MemTotal:', 'MemAvailable:'))}\n    return dict(cpu=os.cpu_count(),memory=ram['MemTotal'],free=ram['MemAvailable'],",
+      "after": "    ram={r.split(':')[0]:int(r.split()[1]) for r in mem if r.startswith(('MemTotal:', 'MemAvailable:'))}\n    total,free=ram['MemTotal'],ram['MemAvailable']\n    usage=round(100*(total-free)/total,1) if total else 0.0\n    channel=Path('/tmp/seed-channel').read_text().strip()\n    return dict(cpu=os.cpu_count(),memory=total//1024,free=free//1024,\n                channel=channel,usage=usage,"
+    },
+    {
+      "path": "desktop.py",
+      "before": "        self.rect(0,0,1280,800,'f6f8fb')\n        self.rect(0,0,1280,94,'192733')\n        self.text(58,62,'Codex OS   /   IRUYO Seed',27,'ffffff',True)\n        self.text(62,188,'系統狀態' if view=='status' else '主視窗',34,'192733',True)\n        self.text(62,257,'Linux   '+s['kernel'])\n        if view=='status':\n            self.text(62,320,'運行秒數  '+str(s['seconds']))\n        self.text(62,600,'F4    系統維護    /    開發、試跑與還原',19,'087f78',True)\n        self.button(60,686,168,'首頁   F1','home')\n        self.button(248,686,168,'系統狀態   F2','status')\n        self.button(1050,686,168,'關機   F10','off')",
+      "after": "        navy,ink,muted,teal='102238','172e43','526b7c','087f78'\n        self.rect(0,0,1280,800,'f2f6f9')\n        self.rect(0,0,248,800,navy)\n        self.rect(30,42,6,36,'39d2bf')\n        self.text(50,71,'Codex OS',29,'ffffff',True)\n        self.text(32,107,'IRUYO SEED',14,'76dace',True)\n        self.rect(30,142,188,1,'30465b')\n        self.text(32,181,'系統選單',15,'97adbf',True)\n        for i,(action,label,key) in enumerate([('home','資源總覽','F1'),('status','系統狀態','F2'),('diagnostics','系統診斷','F3'),('off','關機','F10')]):\n            y=700 if action=='off' else 204+i*64\n            active=view==action\n            self.rect(20,y,208,48,'15504f' if active else '192f46')\n            if active:self.rect(20,y,4,48,'39d2bf')\n            self.text(38,y+31,label,18,'ffffff' if active else 'd7e4ef',True)\n            self.text(178,y+30,key,15,'79dfd0' if active else 'aec2d4',True)\n            self.hits.append((20,y,208,action))\n        self.text(32,542,'F4    系統維護',17,'ffffff')\n        self.text(32,618,'系統通道',15,'97adbf')\n        self.text(32,652,s['channel'],22,'76dace',True)\n        titles={'home':'資源總覽','status':'系統狀態','diagnostics':'系統診斷'}\n        self.text(296,79,titles[view],35,ink,True)\n        self.text(297,116,'Codex OS  /  即時資源監測',17,muted)\n        self.rect(1070,50,162,44,'d9f3ee')\n        self.rect(1088,68,8,8,teal)\n        self.text(1108,79,'系統運行中',17,teal,True)\n        hours,rem=divmod(s['seconds'],3600)\n        minutes,seconds=divmod(rem,60)\n        uptime=f'{hours:02d}:{minutes:02d}:{seconds:02d}'\n        cards=[('處理器',str(s['cpu']),'邏輯核心'),('可用記憶體',str(s['free']),'MiB'),('運行時間',uptime,'時 ‧ 分 ‧ 秒')]\n        for i,(label,value,unit) in enumerate(cards):\n            x=296+i*320\n            self.rect(x,154,296,184,'e2eaf0')\n            self.rect(x,150,296,184,'ffffff')\n            self.rect(x,150,52,4,'14ac9d')\n            self.text(x+24,194,label,18,muted,True)\n            self.text(x+24,262,value,40 if i==2 else 48,ink,True)\n            self.text(x+24,306,unit,16,teal,True)\n        usage=s['usage']\n        percent=f'{usage:.1f}%'\n        used=s['memory']-s['free']\n        self.rect(296,362,936,158,'ffffff')\n        self.text(324,405,'記憶體使用率',21,ink,True)\n        self.text(1090,406,percent,27,teal,True)\n        self.rect(324,430,880,16,'e1edf0')\n        self.rect(324,430,880*max(0,min(100,usage))/100,16,'10a99a')\n        self.text(324,487,f'已使用 {used} MiB',17,muted)\n        self.text(758,487,f'可用 {s[\"free\"]} MiB',17,muted)\n        self.text(1000,487,f'總計 {s[\"memory\"]} MiB',17,muted)\n        self.rect(296,544,936,204,'ffffff')\n        if view=='diagnostics':\n            heading='診斷資訊'\n            rows=[('系統通道',s['channel']),('核心版本','Linux '+s['kernel']),('記憶體使用率',percent)]\n        elif view=='status':\n            heading='系統詳細資料'\n            rows=[('核心版本','Linux '+s['kernel']),('運行秒數',str(s['seconds'])+' 秒'),('記憶體容量',str(s['memory'])+' MiB')]\n        else:\n            heading='系統資訊'\n            rows=[('系統通道',s['channel']),('核心版本','Linux '+s['kernel']),('更新方式','每秒自動更新')]\n        self.text(324,585,heading,21,ink,True)\n        self.rect(324,601,880,1,'e3ebef')\n        for i,(label,value) in enumerate(rows):\n            y=638+i*40\n            self.text(324,y,label,17,muted)\n            self.text(510,y,value,17,teal if i==0 else ink,True)"
+    },
+    {
+      "path": "main.py",
+      "before": "{59:'home',60:'status',68:'off'}",
+      "after": "{59:'home',60:'status',61:'diagnostics',68:'off'}"
+    }
+  ],
+  "summary": "本機範例。增加狀態服務、資源總覽和 F3 診斷。",
+  "next_step": ""
+}
